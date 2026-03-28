@@ -1,0 +1,46 @@
+# Citrora
+
+## 📌 Description
+Micro-Community Platform – Hyper-Local Social Network 
+You are required to design and develop a full-stack web application that enables people 
+from the same local environment (college, hostel, neighborhood, club, etc.) to connect, share 
+information, and coordinate events. 
+Think of it as a location-based Reddit + Discord, focused on micro-communities.
+
+## 🚀 Features
+1 User Authentication 
+● Sign up & login system 
+● JWT-based authentication 
+● User profiles 
+2 Community System 
+● Create a community 
+● Join a community 
+● View communities the user belongs to 
+3 Local Feed 
+● Create posts 
+● View posts in a community 
+● Like / comment on posts 
+4 Anonymous Posting 
+● Option to post without revealing identity 
+● Anonymous posts should still belong to a community 
+5 Event Coordination 
+● Create events (title, description, date, location) 
+● View upcoming events 
+● RSVP / Interested option 
+6 Role System (Basic) 
+● Community Admin 
+● Normal Member
+
+## 🛠️ Technologies Used
+- Next.js
+- JavaScript
+- CSS
+- HTML
+
+## ▶️ How to Run
+1. Clone the repo
+2. Run npm install
+3. Run npm run dev
+
+## 👨‍💻 Author
+M.N.Abishek
