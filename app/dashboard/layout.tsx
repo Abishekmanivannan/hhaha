@@ -1,3 +1,5 @@
+"use client";
+
 import Sidebar from "../../components/layout/Sidebar";
 
 export default function DashboardLayout({
@@ -7,7 +9,7 @@ export default function DashboardLayout({
 }) {
   return (
     <div className="flex min-h-screen bg-gray-50">
-      
+
       {/* Sidebar */}
       <Sidebar />
 

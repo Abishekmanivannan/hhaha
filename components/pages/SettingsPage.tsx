@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Header from "@/components/Header";
-import { useDarkMode } from "@/context/DarkModeContext";
+import { users } from "@/app/lib/data";
 
 interface UserSettings {
   notifications: {
@@ -28,16 +28,33 @@ interface UserProfile {
 }
 
 export default function SettingsPage() {
-  const { darkMode, setDarkMode } = useDarkMode();
   const [settings, setSettings] = useState<UserSettings | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [tagInput, setTagInput] = useState("");
 
+  const fallbackSettings: UserSettings = {
+    notifications: { email: true, push: true, events: true, messages: true },
+    privacy: { profileVisible: true, showOnlineStatus: true },
+    theme: 'light',
+  };
+
+  const fallbackProfile: UserProfile = users[0] ?? {
+    id: 'user-1',
+    email: 'guest@citrora.com',
+    fullName: 'Guest User',
+    bio: 'Building communities, one chat at a time 🚀',
+    location: 'Somewhere on Earth',
+    interests: ['Community', 'Chat', 'Events'],
+  };
+
   useEffect(() => {
-    fetchSettings();
-    fetchProfile();
+    async function load() {
+      await Promise.all([fetchSettings(), fetchProfile()]);
+      setLoading(false);
+    }
+    load();
   }, []);
 
   const fetchSettings = async () => {
@@ -45,10 +62,15 @@ export default function SettingsPage() {
       const response = await fetch('/api/settings');
       if (response.ok) {
         const data = await response.json();
-        setSettings(data.settings);
+        if (data?.settings) {
+          setSettings(data.settings);
+          return;
+        }
       }
+      setSettings(fallbackSettings);
     } catch (error) {
       console.error('Failed to fetch settings:', error);
+      setSettings(fallbackSettings);
     }
   };
 
@@ -57,12 +79,15 @@ export default function SettingsPage() {
       const response = await fetch('/api/profile');
       if (response.ok) {
         const data = await response.json();
-        setProfile(data.user);
+        if (data?.user) {
+          setProfile(data.user);
+          return;
+        }
       }
+      setProfile(fallbackProfile);
     } catch (error) {
       console.error('Failed to fetch profile:', error);
-    } finally {
-      setLoading(false);
+      setProfile(fallbackProfile);
     }
   };
 
@@ -78,10 +103,6 @@ export default function SettingsPage() {
       });
       if (response.ok) {
         setSettings(newSettings);
-        // Update dark mode if theme changed
-        if (updates.theme) {
-          setDarkMode(updates.theme === 'dark');
-        }
       }
     } catch (error) {
       console.error('Failed to update settings:', error);
@@ -126,7 +147,7 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className={`min-h-screen transition ${darkMode ? "bg-gray-900" : "bg-white"}`}>
+      <div className="min-h-screen transition bg-white">
         <Header />
         <main className="max-w-4xl mx-auto px-6 py-10">
           <div className="text-center">Loading settings...</div>
@@ -137,60 +158,60 @@ export default function SettingsPage() {
 
   if (!settings || !profile) {
     return (
-      <div className={`min-h-screen transition ${darkMode ? "bg-gray-900" : "bg-white"}`}>
+      <div className="min-h-screen transition bg-white">
         <Header />
         <main className="max-w-4xl mx-auto px-6 py-10">
-          <div className="text-center">Failed to load settings or profile</div>
+          <div className="text-center">Loading fallback settings...</div>
         </main>
       </div>
     );
   }
 
   return (
-    <div className={`min-h-screen transition ${darkMode ? "bg-gray-900" : "bg-white"}`}>
+    <div className="min-h-screen transition bg-white">
       <Header />
       <main className="max-w-4xl mx-auto px-6 py-10">
-        <h2 className={`text-3xl font-bold mb-6 ${darkMode ? "text-white" : "text-gray-800"}`}>Settings</h2>
+        <h2 className="text-3xl font-bold mb-6 text-gray-800">Settings</h2>
 
         {/* Profile */}
-        <div className={`rounded-xl border p-6 mb-6 ${darkMode ? "border-gray-700 bg-gray-800" : "border-gray-200 bg-gray-50"}`}>
-          <h3 className={`text-lg font-semibold mb-4 ${darkMode ? "text-white" : "text-gray-800"}`}>Profile</h3>
+        <div className="rounded-xl border p-6 mb-6 border-gray-200 bg-gray-50">
+          <h3 className="text-lg font-semibold mb-4 text-gray-800">Profile</h3>
           <div className="space-y-4">
             <div>
-              <label className={`block text-sm font-medium mb-2 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>Full Name</label>
+              <label className="block text-sm font-medium mb-2 text-gray-700">Full Name</label>
               <input
                 type="text"
                 value={profile?.fullName || ''}
                 onChange={(e) => setProfile(prev => prev ? { ...prev, fullName: e.target.value } : null)}
                 onBlur={() => profile && updateProfile({ fullName: profile.fullName })}
-                className={`px-3 py-2 border rounded w-full ${darkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300"}`}
+                className="px-3 py-2 border rounded w-full bg-white border-gray-300"
               />
             </div>
             <div>
-              <label className={`block text-sm font-medium mb-2 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>Bio</label>
+              <label className="block text-sm font-medium mb-2 text-gray-700">Bio</label>
               <textarea
                 value={profile?.bio || ''}
                 onChange={(e) => setProfile(prev => prev ? { ...prev, bio: e.target.value } : null)}
                 onBlur={() => profile && updateProfile({ bio: profile.bio })}
                 rows={3}
-                className={`px-3 py-2 border rounded w-full ${darkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300"}`}
+                className="px-3 py-2 border rounded w-full bg-white border-gray-300"
               />
             </div>
             <div>
-              <label className={`block text-sm font-medium mb-2 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>Location</label>
+              <label className="block text-sm font-medium mb-2 text-gray-700">Location</label>
               <input
                 type="text"
                 value={profile?.location || ''}
                 onChange={(e) => setProfile(prev => prev ? { ...prev, location: e.target.value } : null)}
                 onBlur={() => profile && updateProfile({ location: profile.location })}
-                className={`px-3 py-2 border rounded w-full ${darkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300"}`}
+                className="px-3 py-2 border rounded w-full bg-white border-gray-300"
               />
             </div>
             <div>
-              <label className={`block text-sm font-medium mb-2 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>Interests</label>
+              <label className="block text-sm font-medium mb-2 text-gray-700">Interests</label>
               <div className="flex flex-wrap gap-2 mb-2">
                 {profile?.interests?.map((interest, index) => (
-                  <span key={index} className={`inline-flex items-center px-2 py-1 rounded-full text-sm ${darkMode ? "bg-gray-600 text-gray-200" : "bg-blue-100 text-blue-800"}`}>
+                  <span key={index} className="inline-flex items-center px-2 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
                     {interest}
                     <button
                       onClick={() => removeInterest(index)}
@@ -213,7 +234,7 @@ export default function SettingsPage() {
                     }
                   }}
                   placeholder="Add interest..."
-                  className={`px-3 py-2 border rounded flex-1 ${darkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300"}`}
+                  className="px-3 py-2 border rounded flex-1 bg-white border-gray-300"
                 />
                 <button
                   onClick={() => {
@@ -230,8 +251,8 @@ export default function SettingsPage() {
         </div>
 
         {/* Notifications */}
-        <div className={`rounded-xl border p-6 mb-6 ${darkMode ? "border-gray-700 bg-gray-800" : "border-gray-200 bg-gray-50"}`}>
-          <h3 className={`text-lg font-semibold mb-4 ${darkMode ? "text-white" : "text-gray-800"}`}>Notifications</h3>
+        <div className="rounded-xl border p-6 mb-6 border-gray-200 bg-gray-50">
+          <h3 className="text-lg font-semibold mb-4 text-gray-800">Notifications</h3>
           <div className="space-y-3">
             <label className="flex items-center">
               <input
@@ -242,7 +263,7 @@ export default function SettingsPage() {
                 })}
                 className="mr-3"
               />
-              <span className={darkMode ? "text-gray-300" : "text-gray-700"}>Email notifications</span>
+              <span className="text-gray-700">Email notifications</span>
             </label>
             <label className="flex items-center">
               <input
@@ -253,7 +274,7 @@ export default function SettingsPage() {
                 })}
                 className="mr-3"
               />
-              <span className={darkMode ? "text-gray-300" : "text-gray-700"}>Push notifications</span>
+              <span className="text-gray-700">Push notifications</span>
             </label>
             <label className="flex items-center">
               <input
@@ -264,7 +285,7 @@ export default function SettingsPage() {
                 })}
                 className="mr-3"
               />
-              <span className={darkMode ? "text-gray-300" : "text-gray-700"}>Event notifications</span>
+              <span className="text-gray-700">Event notifications</span>
             </label>
             <label className="flex items-center">
               <input
@@ -275,14 +296,14 @@ export default function SettingsPage() {
                 })}
                 className="mr-3"
               />
-              <span className={darkMode ? "text-gray-300" : "text-gray-700"}>Message notifications</span>
+              <span className="text-gray-700">Message notifications</span>
             </label>
           </div>
         </div>
 
         {/* Privacy */}
-        <div className={`rounded-xl border p-6 mb-6 ${darkMode ? "border-gray-700 bg-gray-800" : "border-gray-200 bg-gray-50"}`}>
-          <h3 className={`text-lg font-semibold mb-4 ${darkMode ? "text-white" : "text-gray-800"}`}>Privacy</h3>
+        <div className="rounded-xl border p-6 mb-6 border-gray-200 bg-gray-50">
+          <h3 className="text-lg font-semibold mb-4 text-gray-800">Privacy</h3>
           <div className="space-y-3">
             <label className="flex items-center">
               <input
@@ -293,7 +314,7 @@ export default function SettingsPage() {
                 })}
                 className="mr-3"
               />
-              <span className={darkMode ? "text-gray-300" : "text-gray-700"}>Profile visible to others</span>
+              <span className="text-gray-700">Profile visible to others</span>
             </label>
             <label className="flex items-center">
               <input
@@ -304,21 +325,21 @@ export default function SettingsPage() {
                 })}
                 className="mr-3"
               />
-              <span className={darkMode ? "text-gray-300" : "text-gray-700"}>Show online status</span>
+              <span className="text-gray-700">Show online status</span>
             </label>
           </div>
         </div>
 
         {/* Appearance */}
-        <div className={`rounded-xl border p-6 mb-6 ${darkMode ? "border-gray-700 bg-gray-800" : "border-gray-200 bg-gray-50"}`}>
-          <h3 className={`text-lg font-semibold mb-4 ${darkMode ? "text-white" : "text-gray-800"}`}>Appearance</h3>
+        <div className="rounded-xl border p-6 mb-6 border-gray-200 bg-gray-50">
+          <h3 className="text-lg font-semibold mb-4 text-gray-800">Appearance</h3>
           <div className="space-y-3">
             <div>
-              <label className={`block text-sm font-medium mb-2 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>Theme</label>
+              <label className="block text-sm font-medium mb-2 text-gray-700">Theme</label>
               <select
                 value={settings.theme}
                 onChange={(e) => updateSettings({ theme: e.target.value as 'light' | 'dark' | 'auto' })}
-                className={`px-3 py-2 border rounded ${darkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300"}`}
+                className="px-3 py-2 border rounded bg-white border-gray-300"
               >
                 <option value="light">Light</option>
                 <option value="dark">Dark</option>

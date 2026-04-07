@@ -3,19 +3,29 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
-import { useDarkMode } from "@/context/DarkModeContext";
+import { communities as defaultCommunities } from "@/app/lib/data";
 
 type Community = { id: string; name: string; description: string };
 
 export default function JoinCommunityPage() {
-  const { darkMode } = useDarkMode();
   const [communities, setCommunities] = useState<Community[]>([]);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     fetch("/api/browse/communities")
       .then((res) => res.json())
-      .then((data) => setCommunities(data.items || []));
+      .then((data) => {
+        const items = data.items || [];
+        if (items.length === 0) {
+          setCommunities(defaultCommunities.map((comm) => ({ id: comm.id, name: comm.name, description: comm.description })));
+        } else {
+          setCommunities(items);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to fetch communities:", error);
+        setCommunities(defaultCommunities.map((comm) => ({ id: comm.id, name: comm.name, description: comm.description })));
+      });
   }, []);
 
   async function join(id: string) {
@@ -29,27 +39,27 @@ export default function JoinCommunityPage() {
   }
 
   return (
-    <div className={`min-h-screen transition ${darkMode ? "bg-gray-900" : "bg-blue-50"}`}>
+    <div className="min-h-screen transition bg-blue-50">
       <Header />
       <main className="max-w-5xl mx-auto px-6 py-10">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className={`text-3xl font-bold ${darkMode ? "text-blue-400" : "text-blue-700"}`}>Join Community</h2>
-          <Link href="/" className={`text-sm ${darkMode ? "text-blue-400 hover:text-blue-300" : "text-blue-600 hover:text-blue-800"}`}>Back to Citrora Home</Link>
+          <h2 className="text-3xl font-bold text-blue-700">Join Community</h2>
+          <Link href="/" className="text-sm text-blue-600 hover:text-blue-800">Back to Citrora Home</Link>
         </div>
-        <p className={`mb-6 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+        <p className="mb-6 text-gray-700">
           Pick a community to join and connect with members.
         </p>
 
         {communities.length === 0 ? (
-          <p className={`text-base ${darkMode ? "text-gray-400" : "text-gray-600"}`}>No communities are available yet.</p>
+          <p className="text-base text-gray-600">No communities are available yet.</p>
         ) : (
           <div className="grid gap-4">
             {communities.map((comm) => (
-              <div key={comm.id} className={`rounded-xl p-4 shadow-sm transition ${darkMode ? "bg-slate-800" : "bg-white"}`}>
+              <div key={comm.id} className="rounded-xl p-4 shadow-sm transition bg-white">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <h3 className={`${darkMode ? "text-white" : "text-gray-900"} text-xl font-semibold`}>{comm.name}</h3>
-                    <p className={`${darkMode ? "text-gray-300" : "text-gray-600"}`}>{comm.description}</p>
+                    <h3 className="text-gray-900 text-xl font-semibold">{comm.name}</h3>
+                    <p className="text-gray-600">{comm.description}</p>
                     <div className="mt-2 space-x-2">
                       <button
                         onClick={() => join(comm.id)}

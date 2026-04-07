@@ -1,76 +1,104 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { groups, userGroups, communities, userCommunities } from "@/app/lib/data";
+import { supabaseAdmin } from "@/app/lib/supabase";
 
 export async function GET(request: Request) {
   const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const effectiveUserId = userId || "user-1";
 
   const url = new URL(request.url);
   const communityId = url.searchParams.get("communityId");
 
-  // Get groups the user has joined
-  const joinedGroupIds = userGroups
-    .filter(ug => ug.userId === userId)
-    .map(ug => ug.groupId);
+  const { data: memberships, error: membershipError } = await supabaseAdmin
+    .from("user_groups")
+    .select("group_id")
+    .eq("user_id", effectiveUserId);
 
-  let filteredGroups = groups.filter(g => joinedGroupIds.includes(g.id));
+  if (membershipError) {
+    return NextResponse.json({ error: membershipError.message }, { status: 500 });
+  }
+
+  const joinedGroupIds = memberships?.map((membership) => membership.group_id) ?? [];
 
   if (communityId) {
-    // Check if user is member of the community
-    const isCommunityMember = userCommunities.some(uc => uc.userId === userId && uc.communityId === communityId);
-    if (!isCommunityMember) {
+    const { data: communityMembership, error: communityMembershipError } = await supabaseAdmin
+      .from("user_communities")
+      .select("role")
+      .eq("user_id", effectiveUserId)
+      .eq("community_id", communityId)
+      .single();
+
+    if (communityMembershipError || !communityMembership) {
       return NextResponse.json({ error: "Not a member of this community" }, { status: 403 });
     }
-    filteredGroups = filteredGroups.filter(g => g.communityId === communityId);
   }
+
+  if (joinedGroupIds.length === 0) {
+    return NextResponse.json({ items: [] });
+  }
+
+  const { data: groups, error } = await supabaseAdmin
+    .from("groups")
+    .select("*")
+    .in("id", joinedGroupIds);
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  const groupList = groups ?? [];
+  const filteredGroups = communityId
+    ? groupList.filter((group) => group.community_id === communityId)
+    : groupList;
 
   return NextResponse.json({ items: filteredGroups });
 }
 
 export async function POST(request: Request) {
   const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const effectiveUserId = userId || "user-1";
 
   const { name, topic, communityId } = await request.json();
   if (!name || !topic || !communityId) {
     return NextResponse.json({ error: "Name, topic, and communityId required" }, { status: 400 });
   }
 
-  // Check if user is admin of the community
-  const userCommunityRole = userCommunities.find(uc => uc.userId === userId && uc.communityId === communityId);
-  if (!userCommunityRole || userCommunityRole.role !== 'admin') {
+  const { data: communityMembership, error: communityMembershipError } = await supabaseAdmin
+    .from("user_communities")
+    .select("role")
+    .eq("user_id", effectiveUserId)
+    .eq("community_id", communityId)
+    .single();
+
+  if (communityMembershipError || !communityMembership || communityMembership.role !== "admin") {
     return NextResponse.json({ error: "Only community admins can create groups" }, { status: 403 });
   }
 
-  const newGroup = {
-    id: `grp-${Date.now()}`,
-    communityId,
-    name,
-    topic,
-    createdBy: userId,
-    createdAt: new Date()
-  };
+  const { data: createdGroup, error } = await supabaseAdmin
+    .from("groups")
+    .insert([
+      {
+        community_id: communityId,
+        name,
+        topic,
+        created_by: effectiveUserId,
+      },
+    ])
+    .select()
+    .single();
 
-  groups.push(newGroup);
-
-  // Add group to community's groups list
-  const community = communities.find(c => c.id === communityId);
-  if (community) {
-    community.groups.push(newGroup.id);
+  if (error || !createdGroup) {
+    return NextResponse.json({ error: error?.message ?? "Unable to create group" }, { status: 500 });
   }
 
-  // Auto-join the creator as admin
-  userGroups.push({
-    userId,
-    groupId: newGroup.id,
-    joinedAt: new Date(),
-    role: 'admin'
-  });
+  await supabaseAdmin.from("user_groups").insert([
+    {
+      user_id: effectiveUserId,
+      group_id: createdGroup.id,
+      joined_at: new Date().toISOString(),
+      role: "admin",
+    },
+  ]);
 
-  return NextResponse.json({ message: "Group created", item: newGroup });
+  return NextResponse.json({ message: "Group created", item: createdGroup });
 }

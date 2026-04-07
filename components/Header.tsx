@@ -55,7 +55,7 @@ export default function Header() {
       </div>
 
       <nav className="max-w-7xl mx-auto px-6 pb-2 flex flex-wrap gap-2 text-sm">
-        {['/', '/create-community', '/join-community', '/create-group', '/join-group', '/events'].map((href) => (
+        {['/', '/dashboard', '/profile', '/create-community', '/join-community', '/create-group', '/join-group', '/events'].map((href) => (
           <Link
             key={href}
             href={href}

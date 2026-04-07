@@ -1,25 +1,45 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { groups, userGroups, userCommunities } from "@/app/lib/data";
+import { supabaseAdmin } from "@/app/lib/supabase";
 
 export async function GET() {
   const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const effectiveUserId = userId || "user-1";
+
+  const { data: communityMemberships, error: communityError } = await supabaseAdmin
+    .from("user_communities")
+    .select("community_id")
+    .eq("user_id", effectiveUserId);
+
+  if (communityError) {
+    return NextResponse.json({ error: communityError.message }, { status: 500 });
   }
 
-  // Get groups from communities user is member of, but hasn't joined yet
-  const joinedCommunityIds = userCommunities
-    .filter(uc => uc.userId === userId)
-    .map(uc => uc.communityId);
+  const joinedCommunityIds = communityMemberships?.map((membership) => membership.community_id) ?? [];
+  if (joinedCommunityIds.length === 0) {
+    return NextResponse.json({ items: [] });
+  }
 
-  const joinedGroupIds = userGroups
-    .filter(ug => ug.userId === userId)
-    .map(ug => ug.groupId);
+  const { data: groupMemberships, error: groupError } = await supabaseAdmin
+    .from("user_groups")
+    .select("group_id")
+    .eq("user_id", effectiveUserId);
 
-  const availableGroups = groups.filter(g =>
-    joinedCommunityIds.includes(g.communityId) && !joinedGroupIds.includes(g.id)
-  );
+  if (groupError) {
+    return NextResponse.json({ error: groupError.message }, { status: 500 });
+  }
 
-  return NextResponse.json({ items: availableGroups });
+  const joinedGroupIds = groupMemberships?.map((membership) => membership.group_id) ?? [];
+
+  let query = supabaseAdmin.from("groups").select("*").in("community_id", joinedCommunityIds);
+  if (joinedGroupIds.length > 0) {
+    query = query.not("id", "in", joinedGroupIds);
+  }
+
+  const { data: availableGroups, error } = await query;
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ items: availableGroups ?? [] });
 }

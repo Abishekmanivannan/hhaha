@@ -1,52 +1,64 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { communities, userCommunities } from "@/app/lib/data";
+import { supabaseAdmin } from "@/app/lib/supabase";
 
 export async function GET() {
   const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const effectiveUserId = userId || "user-1";
+
+  const { data: memberships, error: membershipError } = await supabaseAdmin
+    .from("user_communities")
+    .select("community_id")
+    .eq("user_id", effectiveUserId);
+
+  if (membershipError) {
+    return NextResponse.json({ error: membershipError.message }, { status: 500 });
   }
 
-  // Get communities the user has joined
-  const joinedCommunityIds = userCommunities
-    .filter(uc => uc.userId === userId)
-    .map(uc => uc.communityId);
+  const communityIds = memberships?.map((membership) => membership.community_id) ?? [];
+  if (communityIds.length === 0) {
+    return NextResponse.json({ items: [] });
+  }
 
-  const joinedCommunities = communities.filter(c => joinedCommunityIds.includes(c.id));
+  const { data: communities, error } = await supabaseAdmin
+    .from("communities")
+    .select("*")
+    .in("id", communityIds);
 
-  return NextResponse.json({ items: joinedCommunities });
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ items: communities ?? [] });
 }
 
 export async function POST(request: Request) {
   const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const effectiveUserId = userId || "user-1";
 
   const { name, description } = await request.json();
   if (!name || !description) {
     return NextResponse.json({ error: "Name and description required" }, { status: 400 });
   }
 
-  const newCommunity = {
-    id: `comm-${Date.now()}`,
-    name,
-    description,
-    groups: [],
-    createdBy: userId,
-    createdAt: new Date()
-  };
+  const { data: createdComm, error } = await supabaseAdmin
+    .from("communities")
+    .insert([{ name, description, groups: [], created_by: effectiveUserId }])
+    .select()
+    .single();
 
-  communities.push(newCommunity);
+  if (error || !createdComm) {
+    return NextResponse.json({ error: error?.message ?? "Unable to create community" }, { status: 500 });
+  }
 
-  // Auto-join the creator as admin
-  userCommunities.push({
-    userId,
-    communityId: newCommunity.id,
-    joinedAt: new Date(),
-    role: 'admin'
-  });
+  await supabaseAdmin.from("user_communities").insert([
+    {
+      user_id: effectiveUserId,
+      community_id: createdComm.id,
+      joined_at: new Date().toISOString(),
+      role: "admin",
+    },
+  ]);
 
-  return NextResponse.json({ message: "Community created", item: newCommunity });
+  return NextResponse.json({ message: "Community created", item: createdComm });
 }

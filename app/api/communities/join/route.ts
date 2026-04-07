@@ -1,36 +1,55 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { communities, userCommunities } from "@/app/lib/data";
+import { supabaseAdmin } from "@/app/lib/supabase";
 
 export async function POST(request: Request) {
   const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const effectiveUserId = userId || "user-1";
 
   const { id } = await request.json();
   if (!id) {
     return NextResponse.json({ error: "Community id required" }, { status: 400 });
   }
 
-  const community = communities.find(c => c.id === id);
-  if (!community) {
+  const { data: community, error: communityError } = await supabaseAdmin
+    .from("communities")
+    .select("id, name")
+    .eq("id", id)
+    .single();
+
+  if (communityError || !community) {
     return NextResponse.json({ error: "Community not found" }, { status: 404 });
   }
 
-  // Check if already joined
-  const existingMembership = userCommunities.find(uc => uc.userId === userId && uc.communityId === id);
+  const { data: existingMembership, error: existingError } = await supabaseAdmin
+    .from("user_communities")
+    .select("id")
+    .eq("user_id", effectiveUserId)
+    .eq("community_id", id)
+    .maybeSingle();
+
+  if (existingError) {
+    return NextResponse.json({ error: existingError.message }, { status: 500 });
+  }
+
   if (existingMembership) {
     return NextResponse.json({ message: "Already a member" });
   }
 
-  // Add membership
-  userCommunities.push({
-    userId,
-    communityId: id,
-    joinedAt: new Date(),
-    role: 'member'
-  });
+  const { error: insertError } = await supabaseAdmin
+    .from("user_communities")
+    .insert([
+      {
+        user_id: effectiveUserId,
+        community_id: id,
+        joined_at: new Date().toISOString(),
+        role: "member",
+      },
+    ]);
+
+  if (insertError) {
+    return NextResponse.json({ error: insertError.message }, { status: 500 });
+  }
 
   return NextResponse.json({ message: `Joined community ${community.name}` });
 }

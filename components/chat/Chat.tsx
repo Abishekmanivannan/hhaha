@@ -2,10 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-interface ChatProps {
-  darkMode?: boolean;
-}
-
 type Msg = {
   id: string;
   author: string;
@@ -53,7 +49,7 @@ const MOCK_CHANNELS: Channel[] = [
   },
 ];
 
-export default function Chat({ darkMode = false }: ChatProps) {
+export default function Chat() {
   const [channels, setChannels] = useState<Channel[]>(MOCK_CHANNELS);
   const [active, setActive] = useState<string>(MOCK_CHANNELS[0].id);
   const [text, setText] = useState("");
@@ -86,62 +82,38 @@ export default function Chat({ darkMode = false }: ChatProps) {
   };
 
   return (
-    <div className={`h-screen overflow-hidden rounded-lg shadow-lg transition ${
-      darkMode
-        ? "bg-gray-900 text-white"
-        : "bg-[#0f172a] text-white"
-    }`}>
+    <div className="h-screen overflow-hidden rounded-lg shadow-lg bg-gray-50 text-gray-900">
       <div className="grid grid-cols-12 h-full">
         {/* Left - servers + channels */}
-        <div className={`col-span-2 border-r p-3 flex flex-col transition ${
-          darkMode
-            ? "bg-gray-800 border-gray-700"
-            : "bg-[#0b1220] border-black/20"
-        }`}>
+        <div className="col-span-2 border-r p-3 flex flex-col bg-white border-gray-200">
           <div className="flex items-center justify-center mb-3">
-            <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center font-bold">M</div>
+            <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center font-bold text-white">M</div>
           </div>
           <div className="flex-1 overflow-auto">
             <div className="mb-4">
-              <div className={`text-xs uppercase px-2 mb-2 transition ${
-                darkMode ? "text-gray-400" : "text-gray-400"
-              }`}>Channels</div>
+              <div className="text-xs uppercase px-2 mb-2 text-gray-500">Channels</div>
               <nav className="space-y-1">
                 {channels.map((ch) => (
-                  <button key={ch.id} onClick={() => setActive(ch.id)} className={`w-full text-left px-3 py-2 rounded flex items-center gap-2 transition ${
-                    darkMode
-                      ? `${ch.id === active ? 'bg-gray-700' : 'hover:bg-gray-700/50'}`
-                      : `${ch.id === active ? 'bg-white/5' : 'hover:bg-white/5'}`
+                  <button key={ch.id} onClick={() => setActive(ch.id)} className={`w-full text-left px-3 py-2 rounded flex items-center gap-2 ${
+                    ch.id === active ? 'bg-blue-100 text-blue-700' : 'hover:bg-gray-100 text-gray-700'
                   }`}>
-                    <span className="text-sm text-gray-200">{ch.name}</span>
+                    <span className="text-sm">{ch.name}</span>
                   </button>
                 ))}
               </nav>
             </div>
           </div>
-          <div className={`pt-3 text-xs transition ${
-            darkMode ? "text-gray-400" : "text-gray-400"
-          }`}>Logged in as <span className="text-white font-medium">You</span></div>
+          <div className="pt-3 text-xs text-gray-500">Logged in as <span className="text-gray-900 font-medium">You</span></div>
         </div>
 
         {/* Center - messages */}
-        <div className={`col-span-7 p-4 flex flex-col transition ${
-          darkMode ? "bg-gray-900" : "bg-[#071029]"
-        }`}>
-          <header className={`flex items-center justify-between border-b pb-3 mb-3 transition ${
-            darkMode ? "border-gray-700" : "border-white/5"
-          }`}>
+        <div className="col-span-7 p-4 flex flex-col bg-white">
+          <header className="flex items-center justify-between border-b pb-3 mb-3 border-gray-200">
             <div>
-              <h2 className={`text-lg font-semibold transition ${
-                darkMode ? "text-white" : "text-white"
-              }`}>{activeChannel.name}</h2>
-              <p className={`text-xs transition ${
-                darkMode ? "text-gray-400" : "text-gray-300"
-              }`}>{activeChannel.topic}</p>
+              <h2 className="text-lg font-semibold text-gray-900">{activeChannel.name}</h2>
+              <p className="text-xs text-gray-600">{activeChannel.topic}</p>
             </div>
-            <div className={`text-sm transition ${
-              darkMode ? "text-gray-400" : "text-gray-300"
-            }`}>{activeChannel.messages.length} messages</div>
+            <div className="text-sm text-gray-600">{activeChannel.messages.length} messages</div>
           </header>
 
           <div className="flex-1 overflow-y-auto pr-2">
@@ -149,53 +121,31 @@ export default function Chat({ darkMode = false }: ChatProps) {
               {activeChannel.messages.map((m) => (
                 <div key={m.id} className={`flex gap-3 ${m.system ? 'justify-center' : ''}`}>
                   {!m.system && (
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold transition ${
-                      darkMode ? "bg-gray-700 text-white" : "bg-gray-700 text-white"
-                    }`}>{m.avatar || m.author[0]}</div>
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold bg-gray-200 text-gray-700">{m.avatar || m.author[0]}</div>
                   )}
                   <div className={`flex-1 ${
-                    m.system ? `text-center text-sm ${
-                      darkMode ? "text-gray-500" : "text-gray-400"
-                    }` : ''
+                    m.system ? `text-center text-sm text-gray-500` : ''
                   }`}>
                     {!m.system && (
                       <div className="flex items-baseline gap-2">
-                        <span className={`font-medium text-sm transition ${
-                          darkMode ? "text-white" : "text-white"
-                        }`}>{m.author}</span>
-                        <span className={`text-xs transition ${
-                          darkMode ? "text-gray-500" : "text-gray-400"
-                        }`}>{m.time}</span>
+                        <span className="font-medium text-sm text-gray-900">{m.author}</span>
+                        <span className="text-xs text-gray-500">{m.time}</span>
                       </div>
                     )}
                     <div className={`mt-1 ${
-                      m.system ? `italic` : `text-sm ${
-                        darkMode ? "text-gray-300" : "text-gray-100"
-                      }`
+                      m.system ? `italic` : `text-sm text-gray-700`
                     }`}>{m.text}</div>
                     {!m.system && m.reactions && m.reactions.length > 0 && (
                       <div className="mt-2 flex items-center gap-2">
                         {m.reactions.map((r, i) => (
-                          <button key={i} className={`text-xs px-2 py-0.5 rounded flex items-center gap-1 transition ${
-                            darkMode
-                              ? "bg-gray-700 text-gray-300 hover:bg-gray-600"
-                              : "bg-white/10 text-gray-200 hover:bg-white/20"
-                          }`}>{r.emoji} <span className={darkMode ? "text-gray-300" : "text-gray-200"}>{r.count}</span></button>
+                          <button key={i} className="text-xs px-2 py-0.5 rounded flex items-center gap-1 bg-gray-100 text-gray-700 hover:bg-gray-200">{r.emoji} <span className="text-gray-600">{r.count}</span></button>
                         ))}
                       </div>
                     )}
                     {!m.system && (
                       <div className="mt-2">
-                        <button onClick={() => react(activeChannel.id, m.id, '👍')} className={`text-xs mr-2 transition ${
-                          darkMode
-                            ? "text-gray-400 hover:text-white"
-                            : "text-gray-300 hover:text-white"
-                        }`}>React</button>
-                        <button className={`text-xs transition ${
-                          darkMode
-                            ? "text-gray-400 hover:text-white"
-                            : "text-gray-300 hover:text-white"
-                        }`}>Reply</button>
+                        <button onClick={() => react(activeChannel.id, m.id, '👍')} className="text-xs mr-2 text-gray-500 hover:text-gray-700">React</button>
+                        <button className="text-xs text-gray-500 hover:text-gray-700">Reply</button>
                       </div>
                     )}
                   </div>
@@ -205,92 +155,54 @@ export default function Chat({ darkMode = false }: ChatProps) {
             </div>
           </div>
 
-          <div className={`mt-3 pt-3 border-t transition ${
-            darkMode ? "border-gray-700" : "border-white/5"
-          }`}>
+          <div className="mt-3 pt-3 border-t border-gray-200">
             <div className="flex items-center gap-2">
-              <button className={`px-3 py-2 rounded transition ${
-                darkMode ? "bg-gray-700 hover:bg-gray-600" : "bg-white/5 hover:bg-white/10"
-              }`}>😊</button>
+              <button className="px-3 py-2 rounded bg-gray-100 hover:bg-gray-200 text-gray-700">😊</button>
               <input
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') send(); }}
                 placeholder={`Message ${activeChannel.name}`}
-                className={`flex-1 px-3 py-2 rounded focus:outline-none transition ${
-                  darkMode
-                    ? "bg-gray-700 text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500"
-                    : "bg-white/5 text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500"
-                }`}
+                className="flex-1 px-3 py-2 rounded focus:outline-none bg-gray-50 text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-blue-500 border border-gray-200"
               />
-              <button onClick={send} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">Send</button>
+              <button onClick={send} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Send</button>
             </div>
           </div>
         </div>
 
         {/* Right - members */}
-        <aside className={`col-span-3 border-l p-4 transition ${
-          darkMode
-            ? "bg-gray-900 border-gray-700"
-            : "bg-[#071029] border-black/20"
-        }`}>
-          <h3 className={`text-sm font-semibold mb-3 transition ${
-            darkMode ? "text-gray-300" : "text-gray-300"
-          }`}>Members</h3>
+        <aside className="col-span-3 border-l p-4 bg-gray-50 border-gray-200">
+          <h3 className="text-sm font-semibold mb-3 text-gray-900">Members</h3>
           <ul className="space-y-3">
             <li className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className={`w-9 h-9 rounded-full flex items-center justify-center transition ${
-                  darkMode ? "bg-gray-700 text-white" : "bg-gray-700 text-white"
-                }`}>A</div>
+                <div className="w-9 h-9 rounded-full flex items-center justify-center bg-blue-500 text-white">A</div>
                 <div>
-                  <div className={`font-medium transition ${
-                    darkMode ? "text-white" : "text-white"
-                  }`}>Alice</div>
-                  <div className={`text-xs transition ${
-                    darkMode ? "text-gray-500" : "text-gray-400"
-                  }`}>Online</div>
+                  <div className="font-medium text-gray-900">Alice</div>
+                  <div className="text-xs text-gray-500">Online</div>
                 </div>
               </div>
-              <div className={`text-xs transition ${
-                darkMode ? "text-gray-500" : "text-gray-400"
-              }`}>Moderator</div>
+              <div className="text-xs text-gray-500">Moderator</div>
             </li>
             <li className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className={`w-9 h-9 rounded-full flex items-center justify-center transition ${
-                  darkMode ? "bg-gray-700 text-white" : "bg-gray-700 text-white"
-                }`}>B</div>
+                <div className="w-9 h-9 rounded-full flex items-center justify-center bg-green-500 text-white">B</div>
                 <div>
-                  <div className={`font-medium transition ${
-                    darkMode ? "text-white" : "text-white"
-                  }`}>Bob</div>
-                  <div className={`text-xs transition ${
-                    darkMode ? "text-gray-500" : "text-gray-400"
-                  }`}>Away</div>
+                  <div className="font-medium text-gray-900">Bob</div>
+                  <div className="text-xs text-gray-500">Away</div>
                 </div>
               </div>
-              <div className={`text-xs transition ${
-                darkMode ? "text-gray-500" : "text-gray-400"
-              }`}>Member</div>
+              <div className="text-xs text-gray-500">Member</div>
             </li>
             <li className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className={`w-9 h-9 rounded-full flex items-center justify-center transition ${
-                  darkMode ? "bg-gray-700 text-white" : "bg-gray-700 text-white"
-                }`}>Y</div>
+                <div className="w-9 h-9 rounded-full flex items-center justify-center bg-purple-500 text-white">Y</div>
                 <div>
-                  <div className={`font-medium transition ${
-                    darkMode ? "text-white" : "text-white"
-                  }`}>You</div>
-                  <div className={`text-xs transition ${
-                    darkMode ? "text-gray-500" : "text-gray-400"
-                  }`}>Online</div>
+                  <div className="font-medium text-gray-900">You</div>
+                  <div className="text-xs text-gray-500">Online</div>
                 </div>
               </div>
-              <div className={`text-xs transition ${
-                darkMode ? "text-gray-500" : "text-gray-400"
-              }`}>You</div>
+              <div className="text-xs text-gray-500">You</div>
             </li>
           </ul>
         </aside>
