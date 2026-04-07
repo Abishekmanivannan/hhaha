@@ -13,7 +13,7 @@ export default function JoinGroupPage() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    fetch("/api/groups")
+    fetch("/api/browse/groups")
       .then((res) => res.json())
       .then((data) => setGroups(data.items || []));
   }, []);
@@ -33,8 +33,8 @@ export default function JoinGroupPage() {
       <Header />
       <main className="max-w-5xl mx-auto px-6 py-10">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-3xl font-bold text-teal-700">Join Group</h2>
-          <Link href="/" className="text-sm text-blue-600 hover:text-blue-800">Back to Citrora Home</Link>
+          <h2 className={`text-3xl font-bold ${darkMode ? "text-teal-400" : "text-teal-700"}`}>Join Group</h2>
+          <Link href="/" className={`text-sm ${darkMode ? "text-blue-400 hover:text-blue-300" : "text-blue-600 hover:text-blue-800"}`}>Back to Citrora Home</Link>
         </div>
 
         {groups.length === 0 ? (

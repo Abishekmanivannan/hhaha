@@ -2,9 +2,20 @@
 
 import { SignUp } from '@clerk/nextjs';
 import { useDarkMode } from '@/context/DarkModeContext';
+import { useUser } from '@clerk/nextjs';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 export default function SignupPage() {
   const { darkMode, setDarkMode } = useDarkMode();
+  const { user, isLoaded } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoaded && user) {
+      router.push('/home');
+    }
+  }, [user, isLoaded, router]);
 
   return (
     <div className={`min-h-screen transition ${darkMode ? 'bg-gray-900' : 'bg-white'}`}>

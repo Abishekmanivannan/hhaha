@@ -2,9 +2,20 @@
 
 import { SignIn } from '@clerk/nextjs';
 import { useDarkMode } from '@/context/DarkModeContext';
+import { useUser } from '@clerk/nextjs';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 export default function LoginPage() {
   const { darkMode, setDarkMode } = useDarkMode();
+  const { user, isLoaded } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoaded && user) {
+      router.push('/redirect');
+    }
+  }, [user, isLoaded, router]);
 
   return (
     <div className={`min-h-screen transition ${darkMode ? 'bg-gray-900' : 'bg-white'}`}>
@@ -22,7 +33,7 @@ export default function LoginPage() {
       </div>
 
       <div className="mx-auto max-w-xl p-8">
-        <SignIn path="/auth/login" routing="path" signUpUrl="/auth/signup" />
+        <SignIn path="/auth/login" routing="path" signUpUrl="/auth/signup" appearance={{ signIn: { allowGuests: true } }} />
       </div>
     </div>
   );

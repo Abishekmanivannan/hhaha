@@ -28,7 +28,7 @@ export default function GroupPage() {
           fetch(`/api/communities`)
             .then((res) => res.json())
             .then((com) => {
-              const comm = com.items.find((c: any) => c.id === found.communityId);
+              const comm = com.items.find((c: { id: string; name: string; description: string; groups: string[]; createdBy: string; createdAt: Date }) => c.id === found.communityId);
               setCommunityName(comm?.name || "Unknown Community");
             });
         }
@@ -71,18 +71,18 @@ export default function GroupPage() {
       <Header />
       <main className="max-w-6xl mx-auto px-6 py-10">
         <div className="mb-6">
-          <div className="text-sm text-blue-600">In {communityName} / {group.name}</div>
-          <h1 className="text-3xl font-bold text-blue-800">{group.name}</h1>
-          <p className="text-blue-600">{group.topic}</p>
+          <div className={`text-sm ${darkMode ? "text-blue-400" : "text-blue-600"}`}>In {communityName} / {group.name}</div>
+          <h1 className={`text-3xl font-bold ${darkMode ? "text-blue-400" : "text-blue-800"}`}>{group.name}</h1>
+          <p className={`text-blue-600 ${darkMode ? "text-blue-400" : ""}`}>{group.topic}</p>
           <div className="mt-3 flex gap-3">
-            <Link href={`/community/${group.communityId}`} className="text-sm text-blue-600 hover:underline">Community page</Link>
-            <Link href="/inbox" className="text-sm text-blue-600 hover:underline">Inbox</Link>
+            <Link href={`/community/${group.communityId}`} className={`text-sm hover:underline transition ${darkMode ? "text-blue-400 hover:text-blue-300" : "text-blue-600 hover:text-blue-800"}`}>Community page</Link>
+            <Link href="/inbox" className={`text-sm hover:underline transition ${darkMode ? "text-blue-400 hover:text-blue-300" : "text-blue-600 hover:text-blue-800"}`}>Inbox</Link>
           </div>
         </div>
 
-        <div className="rounded-xl border border-blue-200 bg-white p-4">
+        <div className={`rounded-xl border p-4 ${darkMode ? "border-gray-600 bg-gray-800" : "border-blue-200 bg-white"}`}>
           <div className="h-[60vh] overflow-y-auto pr-2 mb-4 space-y-3">
-            {messages.length === 0 && <p className="text-sm text-gray-500">No messages yet. Start the conversation anonymously.</p>}
+            {messages.length === 0 && <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-500"}`}>No messages yet. Start the conversation anonymously.</p>}
             {messages.map((msg) => (
               <div key={msg.id} className="rounded-lg px-3 py-2 bg-blue-50">
                 <strong className="text-xs text-blue-700">Anonymous</strong>

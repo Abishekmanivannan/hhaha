@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import Header from "@/components/Header";
 import { useDarkMode } from "@/context/DarkModeContext";
 
@@ -46,16 +46,16 @@ export default function CommunityPage() {
       <Header />
       <main className="max-w-6xl mx-auto px-6 py-10">
         <div className="mb-4">
-          <h1 className="text-3xl font-bold text-blue-800">{community.name}</h1>
-          <p className="text-blue-600">{community.description}</p>
-          <p className="text-sm text-blue-500 mt-1">{groups.length} groups in this community</p>
+          <h1 className={`text-3xl font-bold ${darkMode ? "text-blue-400" : "text-blue-800"}`}>{community.name}</h1>
+          <p className={`text-blue-600 ${darkMode ? "text-blue-400" : ""}`}>{community.description}</p>
+          <p className={`text-sm text-blue-500 mt-1 ${darkMode ? "text-blue-400" : ""}`}>{groups.length} groups in this community</p>
         </div>
 
         <div className="grid gap-4">
           {groups.map((g) => (
-            <Link key={g.id} href={`/group/${g.id}`} className="rounded-lg border border-blue-200 bg-white p-5 hover:shadow-md">
-              <h2 className="text-xl font-semibold text-blue-700">{g.name}</h2>
-              <p className="text-sm text-blue-500">{g.topic}</p>
+            <Link key={g.id} href={`/group/${g.id}`} className={`rounded-lg border p-5 hover:shadow-md transition ${darkMode ? "border-gray-600 bg-gray-800 hover:bg-gray-700" : "border-blue-200 bg-white"}`}>
+              <h2 className={`text-xl font-semibold ${darkMode ? "text-blue-400" : "text-blue-700"}`}>{g.name}</h2>
+              <p className={`text-sm ${darkMode ? "text-blue-400" : "text-blue-500"}`}>{g.topic}</p>
             </Link>
           ))}
         </div>

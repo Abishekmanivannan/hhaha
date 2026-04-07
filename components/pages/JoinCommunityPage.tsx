@@ -13,7 +13,7 @@ export default function JoinCommunityPage() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    fetch("/api/communities")
+    fetch("/api/browse/communities")
       .then((res) => res.json())
       .then((data) => setCommunities(data.items || []));
   }, []);
@@ -33,8 +33,8 @@ export default function JoinCommunityPage() {
       <Header />
       <main className="max-w-5xl mx-auto px-6 py-10">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-3xl font-bold text-blue-700">Join Community</h2>
-          <Link href="/" className="text-sm text-blue-600 hover:text-blue-800">Back to Citrora Home</Link>
+          <h2 className={`text-3xl font-bold ${darkMode ? "text-blue-400" : "text-blue-700"}`}>Join Community</h2>
+          <Link href="/" className={`text-sm ${darkMode ? "text-blue-400 hover:text-blue-300" : "text-blue-600 hover:text-blue-800"}`}>Back to Citrora Home</Link>
         </div>
         <p className={`mb-6 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
           Pick a community to join and connect with members.

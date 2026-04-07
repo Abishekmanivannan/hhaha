@@ -1,11 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useDarkMode } from "@/context/DarkModeContext";
 
 type Tab = "posts" | "communities" | "about";
 type Status = "online" | "offline" | "dnd";
 type AvatarColor = "blue" | "purple" | "pink" | "green" | "orange" | "red";
+
+interface UserProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  avatar?: string;
+  bio?: string;
+  location?: string;
+  interests?: string[];
+  createdAt: Date;
+  updatedAt: Date;
+}
 
 export default function Profile() {
   const { darkMode, setDarkMode } = useDarkMode();
@@ -14,8 +26,75 @@ export default function Profile() {
   const [status, setStatus] = useState<Status>("online");
   const [nameColor, setNameColor] = useState<"blue" | "purple" | "pink" | "green">("blue");
   const [avatarColor, setAvatarColor] = useState<AvatarColor>("blue");
-  const [tags, setTags] = useState<string[]>(["Designer", "Community Builder", "Open Source"]);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [tagInput, setTagInput] = useState("");
+
+  useEffect(() => {
+    fetchProfile();
+  }, []);
+
+  const fetchProfile = async () => {
+    try {
+      const response = await fetch('/api/profile');
+      if (response.ok) {
+        const data = await response.json();
+        setUserProfile(data.user);
+      }
+    } catch (error) {
+      console.error('Failed to fetch profile:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateProfile = async (updates: Partial<UserProfile>) => {
+    setSaving(true);
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates)
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setUserProfile(data.user);
+        setIsEditing(false);
+      }
+    } catch (error) {
+      console.error('Failed to update profile:', error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveProfile = () => {
+    if (!userProfile) return;
+    updateProfile(userProfile);
+  };
+
+  const addInterest = (interest: string) => {
+    if (!userProfile || !interest.trim()) return;
+    const interests = userProfile.interests || [];
+    if (interests.length < 8 && !interests.includes(interest.trim())) {
+      updateProfile({ interests: [...interests, interest.trim()] });
+    }
+  };
+
+  const removeInterest = (index: number) => {
+    if (!userProfile) return;
+    const interests = userProfile.interests || [];
+    updateProfile({ interests: interests.filter((_, i) => i !== index) });
+  };
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  }
+
+  if (!userProfile) {
+    return <div className="min-h-screen flex items-center justify-center">Profile not found</div>;
+  }
 
   const nameColorMap = {
     blue: "text-blue-600",
@@ -37,17 +116,6 @@ export default function Profile() {
     online: "bg-green-500",
     offline: "bg-gray-500",
     dnd: "bg-red-500",
-  };
-
-  const addTag = () => {
-    if (tagInput.trim() && tags.length < 8) {
-      setTags([...tags, tagInput.trim()]);
-      setTagInput("");
-    }
-  };
-
-  const removeTag = (idx: number) => {
-    setTags(tags.filter((_, i) => i !== idx));
   };
 
   return (
@@ -94,9 +162,20 @@ export default function Profile() {
           {/* User Info Section */}
           <div className="flex-1">
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className={`text-2xl sm:text-3xl font-bold ${nameColorMap[nameColor as keyof typeof nameColorMap]}`}>You</h1>
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={userProfile.fullName}
+                  onChange={(e) => setUserProfile({...userProfile, fullName: e.target.value})}
+                  className={`text-2xl sm:text-3xl font-bold px-2 py-1 border rounded transition ${darkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300"}`}
+                />
+              ) : (
+                <h1 className={`text-2xl sm:text-3xl font-bold ${nameColorMap[nameColor as keyof typeof nameColorMap]}`}>
+                  {userProfile.fullName}
+                </h1>
+              )}
               {isEditing && (
-                <select value={nameColor} onChange={(e) => setNameColor(e.target.value as any)} className={`px-2 py-1 text-sm border rounded transition ${darkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300"}`}>
+                <select value={nameColor} onChange={(e) => setNameColor(e.target.value as "blue" | "purple" | "pink" | "green")} className={`px-2 py-1 text-sm border rounded transition ${darkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300"}`}>
                   <option value="blue">Blue</option>
                   <option value="purple">Purple</option>
                   <option value="pink">Pink</option>
@@ -104,8 +183,38 @@ export default function Profile() {
                 </select>
               )}
             </div>
-            <p className={`text-lg transition ${darkMode ? "text-gray-400" : "text-gray-600"}`}>@yourhandle</p>
-            <p className={`mt-2 transition ${darkMode ? "text-gray-300" : "text-gray-700"}`}>Building communities, one chat at a time 🚀</p>
+            <p className={`text-lg transition ${darkMode ? "text-gray-400" : "text-gray-600"}`}>@{userProfile.email.split('@')[0]}</p>
+            {isEditing ? (
+              <textarea
+                value={userProfile.bio || ''}
+                onChange={(e) => setUserProfile({...userProfile, bio: e.target.value})}
+                placeholder="Tell us about yourself..."
+                className={`mt-2 w-full px-2 py-1 border rounded transition ${darkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300"}`}
+                rows={2}
+              />
+            ) : (
+              <p className={`mt-2 transition ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+                {userProfile.bio || "Building communities, one chat at a time 🚀"}
+              </p>
+            )}
+
+            {/* Location */}
+            <div className="flex items-center gap-2 mt-2">
+              <span className="text-gray-500">📍</span>
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={userProfile.location || ''}
+                  onChange={(e) => setUserProfile({...userProfile, location: e.target.value})}
+                  placeholder="Your location"
+                  className={`px-2 py-1 border rounded transition ${darkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300"}`}
+                />
+              ) : (
+                <span className={`transition ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+                  {userProfile.location || "Somewhere on Earth"}
+                </span>
+              )}
+            </div>
 
             {/* Status Selector */}
             {isEditing && (
@@ -115,7 +224,7 @@ export default function Profile() {
                     key={s}
                     onClick={() => setStatus(s)}
                     className={`px-3 py-1 text-sm rounded flex items-center gap-2 transition ${
-                      status === s 
+                      status === s
                         ? darkMode ? "bg-gray-700 font-medium" : "bg-gray-200 font-medium"
                         : darkMode ? "bg-gray-700 hover:bg-gray-600" : "bg-gray-100 hover:bg-gray-200"
                     } ${darkMode ? "text-white" : "text-gray-900"}`}
@@ -129,9 +238,20 @@ export default function Profile() {
 
             {/* Action Buttons */}
             <div className="flex gap-2 mt-4 flex-wrap">
-              <button onClick={() => setIsEditing(!isEditing)} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium transition">
-                {isEditing ? "✓ Done" : "✏️ Edit"}
-              </button>
+              {isEditing ? (
+                <>
+                  <button onClick={handleSaveProfile} disabled={saving} className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium transition disabled:opacity-50">
+                    {saving ? "Saving..." : "✓ Save"}
+                  </button>
+                  <button onClick={() => setIsEditing(false)} className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 font-medium transition">
+                    ✕ Cancel
+                  </button>
+                </>
+              ) : (
+                <button onClick={() => setIsEditing(true)} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium transition">
+                  ✏️ Edit Profile
+                </button>
+              )}
               <button className={`px-6 py-2 rounded-lg font-medium transition ${
                 darkMode
                   ? "border border-gray-600 text-gray-300 hover:bg-gray-700"
@@ -219,15 +339,15 @@ export default function Profile() {
         }`}>
           <h3 className={`font-semibold mb-3 transition ${darkMode ? "text-white" : "text-gray-900"}`}>Interests & Tags</h3>
           <div className="flex gap-2 flex-wrap mb-3">
-            {tags.map((tag, idx) => (
+            {(userProfile.interests || []).map((interest, idx) => (
               <div key={idx} className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full border text-sm transition ${
                 darkMode
                   ? "bg-gray-700 border-gray-600 text-gray-200"
                   : "bg-white border-blue-200 text-gray-700"
               }`}>
-                #{tag}
+                #{interest}
                 {isEditing && (
-                  <button onClick={() => removeTag(idx)} className={`font-bold ml-1 transition ${darkMode ? "text-gray-400 hover:text-red-400" : "text-gray-400 hover:text-red-500"}`}>
+                  <button onClick={() => removeInterest(idx)} className={`font-bold ml-1 transition ${darkMode ? "text-gray-400 hover:text-red-400" : "text-gray-400 hover:text-red-500"}`}>
                     ✕
                   </button>
                 )}
@@ -239,7 +359,7 @@ export default function Profile() {
               <input
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
-                onKeyPress={(e) => e.key === "Enter" && addTag()}
+                onKeyPress={(e) => e.key === "Enter" && addInterest(tagInput)}
                 placeholder="Add interest..."
                 className={`flex-1 px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition ${
                   darkMode
@@ -247,7 +367,7 @@ export default function Profile() {
                     : "border-gray-300 bg-white"
                 }`}
               />
-              <button onClick={addTag} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition">
+              <button onClick={() => addInterest(tagInput)} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition">
                 Add
               </button>
             </div>

@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { UserButton, useUser } from '@clerk/nextjs';
 
 export default function Header() {
   const [searchQuery, setSearchQuery] = useState('');
+  const { user, isLoaded } = useUser();
 
   return (
     <header className="w-full bg-gradient-to-r from-yellow-100 to-white border-b border-yellow-200 shadow-sm">
@@ -36,10 +38,14 @@ export default function Header() {
 
         {/* Icons */}
         <div className="flex items-center gap-4 flex-shrink-0">
-          {/* Profile Icon */}
-          <Link href="/switch-profile" className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700 transition-colors" title="Switch Profile">
-            <span className="text-lg font-semibold">👤</span>
-          </Link>
+          {isLoaded && user ? (
+            <UserButton />
+          ) : (
+            <>
+              <Link href="/auth/login" className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Login</Link>
+              <Link href="/auth/signup" className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">Sign Up</Link>
+            </>
+          )}
 
           {/* Settings Icon */}
           <Link href="/settings" className="w-10 h-10 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center hover:bg-gray-300 transition-colors" title="Settings">

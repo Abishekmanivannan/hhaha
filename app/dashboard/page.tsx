@@ -30,7 +30,7 @@ export default function DashboardPage() {
           Welcome back, Abishek 👋
         </h1>
         <p className="text-gray-600 mt-2">
-          Here's what’s happening in your communities.
+          Here&apos;s what&apos;s happening in your communities.
         </p>
       </motion.div>
 

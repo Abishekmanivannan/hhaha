@@ -22,8 +22,8 @@ export default function EventsPage() {
       <Header />
       <main className="max-w-6xl mx-auto px-6 py-10">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-3xl font-bold text-indigo-700">Citrora Events</h2>
-          <Link href="/" className="text-sm text-blue-600 hover:text-blue-800">Back to Citrora Home</Link>
+          <h2 className={`text-3xl font-bold ${darkMode ? "text-indigo-400" : "text-indigo-700"}`}>Citrora Events</h2>
+          <Link href="/" className={`text-sm ${darkMode ? "text-blue-400 hover:text-blue-300" : "text-blue-600 hover:text-blue-800"}`}>Back to Citrora Home</Link>
         </div>
 
         <div className="grid gap-4">
@@ -31,7 +31,7 @@ export default function EventsPage() {
           {events.map((event) => (
             <div key={event.id} className={`rounded-xl p-4 shadow-sm transition ${darkMode ? "bg-slate-800" : "bg-white"}`}>
               <h3 className={`${darkMode ? "text-white" : "text-gray-900"} text-xl font-semibold`}>{event.title}</h3>
-              <p className={`${darkMode ? "text-gray-303" : "text-gray-600"}`}>{event.date} · {event.location}</p>
+              <p className={`${darkMode ? "text-gray-300" : "text-gray-600"}`}>{event.date} · {event.location}</p>
             </div>
           ))}
         </div>

@@ -24,7 +24,7 @@ export default function SwitchProfilePage() {
     <div className={`min-h-screen transition ${darkMode ? "bg-gray-900" : "bg-blue-50"}`}>
       <Header />
       <main className="max-w-3xl mx-auto px-6 py-10">
-        <h2 className="text-3xl font-bold text-cyan-700 mb-4">Switch Profile</h2>
+        <h2 className={`text-3xl font-bold mb-4 ${darkMode ? "text-cyan-400" : "text-cyan-700"}`}>Switch Profile</h2>
         <p className={`mb-6 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
           Change between profiles to manage your communities and groups under different personas.
         </p>

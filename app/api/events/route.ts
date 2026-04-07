@@ -1,11 +1,44 @@
 import { NextResponse } from "next/server";
-
-const events = [
-  { id: "event-1", title: "Citrora Summer Picnic", date: "2026-06-12", location: "Central Park" },
-  { id: "event-2", title: "Lemon Workshop", date: "2026-07-05", location: "Studio 24" },
-  { id: "event-3", title: "Group Meetup: 5K Run", date: "2026-08-01", location: "Riverside" },
-];
+import { auth } from "@clerk/nextjs/server";
+import { events, userCommunities, communities } from "@/app/lib/data";
 
 export async function GET() {
-  return NextResponse.json({ items: events });
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Get events from communities the user has joined
+  const joinedCommunityIds = userCommunities
+    .filter(uc => uc.userId === userId)
+    .map(uc => uc.communityId);
+
+  const relevantEvents = events.filter(e => joinedCommunityIds.includes(e.createdBy) || joinedCommunityIds.some(cid => communities.find(c => c.id === cid)?.createdBy === e.createdBy));
+
+  return NextResponse.json({ items: relevantEvents });
+}
+
+export async function POST(request: Request) {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { title, description, date, location } = await request.json();
+  if (!title || !description || !date || !location) {
+    return NextResponse.json({ error: "All fields required" }, { status: 400 });
+  }
+
+  const newEvent = {
+    id: `event-${Date.now()}`,
+    title,
+    description,
+    date,
+    location,
+    createdBy: userId,
+    attendees: [userId] // Creator automatically attends
+  };
+
+  events.push(newEvent);
+  return NextResponse.json({ message: "Event created", item: newEvent });
 }

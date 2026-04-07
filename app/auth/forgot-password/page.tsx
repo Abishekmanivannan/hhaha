@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
         {step === 1 && (
           <>
             <p className="text-gray-600 mb-4">
-              Enter the email address associated with your account. We'll send you a
+              Enter the email address associated with your account. We&apos;ll send you a
               verification code.
             </p>
             <input
